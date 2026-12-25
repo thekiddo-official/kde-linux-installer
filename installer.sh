@@ -17,7 +17,7 @@ echo "Virtual disk size: ${SIZE} GB"
 
 sudo pacman -S --needed qemu-desktop qemu-ui-gtk \
   qemu-hw-display-virtio-vga-gl edk2-ovmf \
-  virglrenderer mesa wget curl
+  virglrenderer mesa wget curl </dev/tty
 
 mkdir -p "$HOME/VMs/KDE-Linux"
 cd "$HOME/VMs/KDE-Linux"
@@ -46,9 +46,26 @@ fi
 [ -f OVMF_VARS.fd ] || cp \
   /usr/share/edk2/x64/OVMF_VARS.4m.fd OVMF_VARS.fd
 
+echo "Creating run.sh..."
+
+cat > run.sh <<RUN
+#!/bin/bash
+set -e
+cd "\$(dirname "\$0")"
+
+DISK="$DISK"
+RUN
+
+cat >> run.sh <<'RUN'
+BOOT="c"
+
+if [[ "$1" == "--install" ]]; then
+  BOOT="d"
+fi
+
 echo "Starting KDE Linux with 3D acceleration..."
 
-qemu-system-x86_64 \
+exec qemu-system-x86_64 \
   -name "KDE Linux" \
   -machine q35 \
   -enable-kvm \
@@ -59,7 +76,7 @@ qemu-system-x86_64 \
   -drive if=pflash,format=raw,file=OVMF_VARS.fd \
   -drive file="$DISK",format=qcow2,if=virtio \
   -cdrom kde-linux.iso \
-  -boot once=d \
+  -boot order="$BOOT" \
   -device virtio-vga-gl,xres=1920,yres=1080 \
   -display gtk,gl=on \
   -device virtio-tablet-pci \
@@ -68,4 +85,12 @@ qemu-system-x86_64 \
   -device intel-hda \
   -device hda-duplex \
   -nic user,model=virtio-net-pci
+RUN
+
+chmod +x run.sh
+
+echo "Setup completed successfully!"
+echo "Launcher: $PWD/run.sh"
+
+./run.sh --install
 EOF
