@@ -78,7 +78,7 @@ exec qemu-system-x86_64 \
   -cdrom kde-linux.iso \
   -boot order="$BOOT" \
   -device virtio-vga-gl,xres=1920,yres=1080 \
-  -display gtk,gl=on \
+  -display gtk,gl=on,grab-on-hover=on \
   -device virtio-tablet-pci \
   -device qemu-xhci \
   -device usb-kbd \
